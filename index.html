@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Recover saved books · Re-collectibles</title>
+  <style>
+    body { background:#faf6ec; color:#332318; font:18px/1.55 Georgia,serif; max-width:34em; margin:8vh auto; padding:0 20px }
+    h1 { line-height:1.2; font-size:1.8em }
+    a { color:#8b3116 }
+    #download { background:#8b3116; color:white; padding:12px 16px; border-radius:5px; display:inline-block; text-decoration:none }
+    [hidden] { display:none !important }
+  </style>
+</head>
+<body>
+  <main>
+    <strong>Re-collectibles · Whanganui</strong>
+    <h1>Recover saved books</h1>
+    <p id="status" role="status">Open this page in the browser you used for the original shop. Allow JavaScript to check for your list.</p>
+    <section hidden>
+      <a id="download" download="re-collectibles-saved-books.json">Download saved books</a>
+      <p>The file contains book IDs and titles. Keep it private. Your original list stays on this device.</p>
+      <p>Next, open <a href="https://re-collectibles.co.nz/saved-books.html#book-transfer">Saved Books at the new shop</a>, choose <strong>Restore from file</strong> and select the download. Confirm with <strong>Add books</strong>.</p>
+    </section>
+  </main>
+  <script>
+    // Standalone copy for a separate Pages project on the original origin.
+    const statusLine = document.getElementById("status");
+    if (location.origin !== "https://re-collectibles.github.io") {
+      statusLine.textContent = "Recovery needs the original shop’s GitHub Pages address.";
+    } else {
+      try {
+        const ids = JSON.parse(localStorage.getItem("re-collectibles-favourites") || "[]");
+        const titles = JSON.parse(localStorage.getItem("re-collectibles-saved-titles") || "{}");
+        const books = [...new Set(ids)].map(id => ({id, title: titles[id] || ""}));
+        if (books.length) {
+          const data = JSON.stringify({format:"re-collectibles/saved-books/v1", books});
+          document.getElementById("download").href = URL.createObjectURL(new Blob([data], {type:"application/json"}));
+          statusLine.textContent = "Found " + books.length + (books.length === 1 ? " saved book." : " saved books.");
+          document.querySelector("section").hidden = false;
+        } else {
+          statusLine.textContent = "No saved books found here. Try the original device and browser. Cleared browser data can’t be recovered.";
+        }
+      } catch {
+        statusLine.textContent = "This browser couldn’t read your saved books. Check that browser storage is enabled.";
+      }
+    }
+  </script>
+</body>
+</html>
