@@ -28,7 +28,11 @@
   <script>
     // Standalone copy for a separate Pages project on the original origin.
     const statusLine = document.getElementById("status");
-    if (location.origin !== "https://re-collectibles.github.io") {
+    const oldShop = "https://re-collectibles.github.io";
+    const shop = location.hash === "#transfer-www" ? "https://www.re-collectibles.co.nz" :
+      location.hash === "#transfer" ? "https://re-collectibles.co.nz" : null;
+    let result = {status:"unavailable"};
+    if (location.origin !== oldShop) {
       statusLine.textContent = "Recovery needs the original shop’s GitHub Pages address.";
     } else {
       try {
@@ -37,15 +41,30 @@
         const books = [...new Set(ids)].map(id => ({id, title: titles[id] || ""}));
         if (books.length) {
           const data = JSON.stringify({format:"re-collectibles/saved-books/v1", books});
+          result = {status:"ok", backup:data};
           document.getElementById("download").href = URL.createObjectURL(new Blob([data], {type:"application/json"}));
           statusLine.textContent = "Found " + books.length + (books.length === 1 ? " saved book." : " saved books.");
           document.querySelector("section").hidden = false;
         } else {
+          result = {status:"empty"};
           statusLine.textContent = "No saved books found here. Try the original device and browser. Cleared browser data can’t be recovered.";
         }
       } catch {
         statusLine.textContent = "This browser couldn’t read your saved books. Check that browser storage is enabled.";
       }
+    }
+
+    // Only the specific shop window that opened this page may request the list.
+    const parentShop = window.opener;
+    if (location.origin === oldShop && shop && parentShop && window.top === window) {
+      function reply(event) {
+        if (event.source !== parentShop || event.origin !== shop ||
+            event.data !== "saved-books:request:v1") return;
+        window.removeEventListener("message", reply);
+        parentShop.postMessage({type:"saved-books:result:v1", ...result}, shop);
+      }
+      window.addEventListener("message", reply);
+      parentShop.postMessage("saved-books:ready:v1", shop);
     }
   </script>
 </body>
